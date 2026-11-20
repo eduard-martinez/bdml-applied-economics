@@ -1,0 +1,702 @@
+%=======================================================================
+%  Ejemplo de presentación del proyecto final
+%  Big Data y Machine Learning para Economía Aplicada, Universidad Icesi
+%
+%  ¿Qué tan predecible es quién gana un puesto de votación?
+%  Evidencia de la segunda vuelta presidencial de 2022 en Colombia
+%
+%  Estructura mínima que se espera en la presentación:
+%    1. Motivación y pregunta de investigación (con la literatura)
+%    2. Contexto (OPCIONAL: sólo si la pregunta se estudia en un contexto
+%       particular que la audiencia necesita conocer)
+%    3. Datos
+%    4. Método
+%    5. Resultados
+%    6. Conclusiones (una lámina)
+%
+%  Compila sola, en Overleaf o con pdflatex (dos veces): las figuras son
+%  TikZ y la bibliografía está al final, sin archivos externos.
+%=======================================================================
+\documentclass[aspectratio=1610,11pt,compress]{beamer}
+
+%--- Idioma y fuentes ------------------------------------------------------
+\usepackage[spanish,es-noshorthands,es-nodecimaldot,es-nolists]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+%--- Estilo ----------------------------------------------------------------
+\usetheme{Madrid}
+\useoutertheme[subsection=false]{miniframes}
+\definecolor{deckblue}{RGB}{28,49,120}
+\definecolor{deckred}{RGB}{178,34,52}
+\definecolor{decklight}{RGB}{233,237,245}
+\setbeamercolor{structure}{fg=deckblue}
+\setbeamercolor{frametitle}{fg=deckblue,bg=decklight}
+\setbeamercolor{title}{fg=white,bg=deckblue}
+\setbeamercolor{section in head/foot}{fg=white,bg=deckblue}
+\setbeamercolor{author in head/foot}{fg=white,bg=deckblue}
+\setbeamercolor{title in head/foot}{fg=deckblue,bg=decklight}
+\setbeamercolor{date in head/foot}{fg=white,bg=deckblue}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}[square]
+\setbeamertemplate{itemize subitem}[triangle]
+
+%--- Colores del mapa (de Hernández a Petro) -------------------------------
+\definecolor{hdezdos}{RGB}{230,97,1}
+\definecolor{hdezuno}{RGB}{253,184,99}
+\definecolor{empate}{RGB}{214,214,214}
+\definecolor{petrouno}{RGB}{178,171,210}
+\definecolor{petrodos}{RGB}{94,60,153}
+
+%--- Comandos ------------------------------------------------------------
+\newcommand{\blue}[1]{\textcolor{deckblue}{#1}}
+\newcommand{\takeaway}[1]{{\centering\small\color{deckblue}#1\par}\vspace{6pt}}
+\newcommand{\tabnote}[1]{\par\vspace{4pt}{\tiny\textit{Notas:} #1\par}}
+\newcommand{\back}[1]{\vfill\hfill\hyperlink{#1}{\beamerbutton{Volver}}}
+
+%--- Título --------------------------------------------------------------
+\title[¿Quién gana el puesto?]{¿Qué tan predecible es quién gana un puesto de votación?\\ Evidencia de la segunda vuelta presidencial de 2022 en Colombia}
+\author[Apellido \& Apellido]{\texorpdfstring{%
+  \begin{tabular}{c@{\hspace{2.4cm}}c}
+    Nombre Apellido & Nombre Apellido \\
+    {\small Universidad Icesi} & {\small Universidad Icesi}
+  \end{tabular}}{Nombre Apellido y Nombre Apellido}}
+\institute{}
+\date[Proyecto final, BDML]{\textbf{Big Data y Machine Learning para Economía Aplicada}\\ Presentación del proyecto final, 1 de diciembre de 2026}
+
+%=======================================================================
+\begin{document}
+%=======================================================================
+
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+%=======================================================================
+\section*{Motivación}\subsection{}
+%=======================================================================
+
+%-----------------------------------------------------------------------
+\begin{frame}{Colombia votó dividida en 2022}
+\begin{itemize}
+  \item En la segunda vuelta presidencial, el 19 de junio de 2022, Gustavo Petro obtuvo el 51,7 por ciento de los votos por los dos candidatos (11,1 millones) y Rodolfo Hernández el 48,3 por ciento (10,3 millones)
+  \item La división se ve en el territorio
+  \begin{itemize}
+    \item Petro obtuvo el 83 por ciento en Chocó y en Nariño, y el 21 por ciento en Norte de Santander
+  \end{itemize}
+  \item Y se ve en cada puesto de votación
+  \begin{itemize}
+    \item En el 57 por ciento de los 12.001 puestos, el ganador superó el 70 por ciento
+    \item Sólo en el 10 por ciento el voto por Petro quedó entre 45 y 55 por ciento
+  \end{itemize}
+  \item \blue{Una elección tan dividida parece fácil de predecir con lo que se sabe del territorio: ¿lo es?}
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{¿La división implica predictibilidad?}
+\begin{itemize}
+  \item Si las identidades sociales se alinean con los partidos, las características de los votantes deberían predecir su voto \citep{lazarsfeld1944,mason2018}
+  \item \citet{kim2024} lo ponen a prueba con encuestas de Estados Unidos (ANES, 1952--2020)
+  \begin{itemize}
+    \item Con cinco demográficas (edad, sexo, raza, educación e ingreso), un bosque aleatorio acierta el 63,9 por ciento del voto presidencial fuera de muestra; una logística, el 64,5 por ciento
+    \item Con más demográficas, el 67,4 por ciento, y la cifra no sube en el tiempo aunque el país se polarizó
+    \item Que una variable sea significativa no implica que prediga bien
+  \end{itemize}
+  \item Esa es la evidencia para votantes individuales; las campañas, los observadores y las autoridades electorales también miran el voto por territorio
+  \item \blue{¿Qué tan bien predicen las características del entorno de un puesto de votación quién lo gana? ¿Cuáles predicen más?}
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{Qué hacemos (y qué encontramos)}
+\begin{itemize}
+  \item \textbf{Pregunta:} ¿qué tan bien predicen las características del territorio quién gana cada puesto de votación, y cuáles pesan más?
+  \item \textbf{Datos:} 12.000 puestos de la segunda vuelta de 2022, con 37 variables del censo de 2018 en su entorno y su departamento
+  \item \textbf{Método:} logística, árbol, bosque aleatorio, \emph{boosting} y red neuronal, comparados en 2.398 puestos que no se usaron para estimar
+  \pause
+  \item \textbf{Encontramos:}
+  \begin{itemize}
+    \item Con el censo, una logística acierta el 77,6 por ciento de los puestos y, con el departamento, el 83,8; el mejor modelo, un promedio de \emph{boosting} y vecinos en el mapa, el 88,3 (y ordena bien el 95 por ciento de los pares: AUC de 0,954)
+    \item Le gana a la regla dura \guillemotleft gana quien ganó en 2018\guillemotright: 89,3 contra 84,3 por ciento en los puestos donde esa regla existe
+    \item Lo que más pesa: el departamento y la población afro, seguidos del estrato 2 y la educación técnica
+  \end{itemize}
+  \pause
+  \item \blue{Por puesto, la división sí implica predictibilidad: el territorio predice mucho mejor que la demografía individual en Estados Unidos}
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{Contribución}
+\begin{itemize}
+  \item Demografía y voto
+  \begin{itemize}
+    \item La pertenencia a grupos sociales como explicación del voto \citep{lazarsfeld1944}
+    \item El alineamiento entre identidades sociales y partidistas \citep{mason2018}
+    \item Su poder predictivo es modesto a nivel individual \citep{kim2024}
+  \end{itemize}
+  \item Aprendizaje automático para predecir en economía y ciencia política
+  \begin{itemize}
+    \item La predicción como objetivo, distinto de estimar un efecto \citep{mullainathan2017}
+    \item Qué tan predecible es una elección colombiana, por puesto y por elección \citep{gelvez2026}
+  \end{itemize}
+  \item \blue{Medimos qué tanto predice el territorio quién gana un puesto, qué información aporta la mayor parte y dónde se equivoca la predicción}
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}[noframenumbering]{Hoja de ruta:}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+%=======================================================================
+\section[Contexto]{Contexto: la segunda vuelta de 2022}\subsection{}
+%=======================================================================
+
+\begin{frame}{La segunda vuelta: dos candidatos y un país dividido}
+\begin{columns}[c]
+\begin{column}{0.57\textwidth}
+\small
+\begin{itemize}
+  \item Segunda vuelta el 19 de junio de 2022: Gustavo Petro (Pacto Histórico) contra Rodolfo Hernández (Liga de Gobernantes Anticorrupción)
+  \item Petro ganó 17 departamentos: el Pacífico, el Caribe, Bogotá y la Amazonía
+  \item Hernández ganó 16: los Santanderes, Antioquia, el Eje Cafetero, el centro y los Llanos
+  \item Un puesto es un colegio, una escuela o una sede: la mediana tiene 1.021 inscritos y el 58 por ciento son rurales
+  \item \blue{El voto se lee en el mapa: ¿se puede predecir con lo que se sabe del territorio antes de la elección?}
+\end{itemize}
+\end{column}
+\begin{column}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.02]
+  \foreach \px/\py in {0.85/2.975, 0.85/4.25, 0.935/3.06, 0.935/3.4, 0.935/3.57, 0.935/3.655, 0.935/3.74, 1.02/1.955, 1.02/2.04, 1.02/2.55,
+    1.02/3.315, 1.02/3.4, 1.02/3.485, 1.02/3.57, 1.02/3.655, 1.02/3.74, 1.105/1.785, 1.105/1.87, 1.105/2.38, 1.105/2.55,
+    1.105/2.635, 1.105/2.805, 1.105/3.315, 1.105/3.4, 1.105/3.485, 1.105/3.655, 1.105/3.74, 1.19/2.21, 1.19/2.55, 1.19/2.72,
+    1.19/2.805, 1.19/3.23, 1.19/3.315, 1.19/3.4, 1.19/3.485, 1.19/3.655, 1.19/3.74, 1.19/3.825, 1.275/2.805, 1.275/2.975,
+    1.275/3.145, 1.275/3.23, 1.275/3.315, 1.275/3.4, 1.275/3.485, 1.275/3.57, 1.275/3.655, 1.275/3.74, 1.36/2.465, 1.36/2.55,
+    1.36/2.635, 1.36/3.23, 1.36/3.315, 1.36/3.4, 1.36/3.485, 1.36/3.57, 1.36/3.655, 1.36/3.74, 1.445/2.55, 1.445/2.635,
+    1.445/2.72, 1.445/2.805, 1.445/2.975, 1.445/3.06, 1.445/3.57, 1.445/3.655, 1.53/3.145, 1.53/3.23, 1.53/3.315, 1.53/3.4,
+    1.53/3.485, 1.53/4.08, 1.615/3.23, 1.615/3.315, 1.615/3.4, 1.615/3.485, 1.615/3.57, 1.615/3.655, 1.615/3.74, 1.615/4.08,
+    1.615/4.165, 1.7/2.89, 1.7/3.4, 1.7/3.485, 1.7/3.57, 1.7/3.655, 1.7/4.08, 1.7/4.165, 1.785/2.89, 1.785/2.975,
+    1.785/3.06, 1.785/3.145, 1.785/3.23, 1.785/3.485, 1.785/3.57, 1.785/3.655, 1.785/3.74, 1.785/3.825, 1.785/3.91, 1.785/4.165,
+    1.87/2.55, 1.87/2.635, 1.87/2.89, 1.87/2.975, 1.87/3.06, 1.87/3.4, 1.87/3.485, 1.87/3.57, 1.87/3.655, 1.87/3.74,
+    1.87/3.825, 1.87/3.91, 1.87/3.995, 1.87/4.165, 1.955/2.465, 1.955/2.635, 1.955/2.805, 1.955/2.89, 1.955/2.975, 1.955/3.06,
+    1.955/3.23, 1.955/3.485, 1.955/3.57, 1.955/3.655, 1.955/3.74, 1.955/3.825, 1.955/3.91, 1.955/3.995, 1.955/4.08, 1.955/4.165,
+    2.04/2.465, 2.04/2.805, 2.04/2.89, 2.04/2.975, 2.04/3.06, 2.04/3.145, 2.04/3.23, 2.04/3.57, 2.04/3.655, 2.04/3.74,
+    2.04/3.825, 2.04/3.91, 2.04/3.995, 2.04/4.08, 2.04/4.165, 2.04/4.25, 2.125/2.125, 2.125/2.89, 2.125/3.06, 2.125/3.145,
+    2.125/3.23, 2.125/3.315, 2.125/3.485, 2.125/3.57, 2.125/3.655, 2.125/3.74, 2.125/3.825, 2.125/3.91, 2.125/3.995, 2.125/4.08,
+    2.125/4.165, 2.125/4.25, 2.21/2.465, 2.21/2.89, 2.21/3.06, 2.21/3.145, 2.21/3.315, 2.21/3.57, 2.21/3.655, 2.21/3.825,
+    2.21/3.91, 2.21/3.995, 2.21/4.08, 2.21/4.165, 2.21/4.25, 2.295/2.975, 2.295/3.06, 2.295/3.145, 2.295/3.23, 2.295/3.315,
+    2.295/3.4, 2.295/3.825, 2.38/2.975, 2.38/3.06, 2.38/3.23, 2.38/3.315, 2.38/3.4, 2.38/3.485, 2.38/3.57, 2.38/5.525,
+    2.465/2.38, 2.465/2.975, 2.465/3.06, 2.465/3.23, 2.465/3.315, 2.465/3.4, 2.465/3.57, 2.55/3.06, 2.55/3.145, 2.55/3.23,
+    2.55/3.315, 2.55/3.485, 2.55/3.57, 2.635/2.975, 2.635/3.145, 2.635/3.4, 2.635/3.485, 2.635/3.57, 2.72/3.145, 2.72/3.4,
+    2.72/3.74, 2.72/3.825, 2.805/3.485, 2.805/3.74, 2.805/3.825, 2.89/3.06, 2.89/3.315, 2.89/3.57, 2.89/3.74, 2.975/2.975,
+    2.975/3.57, 3.06/3.4, 3.145/3.315, 3.23/2.72, 3.23/3.145, 3.23/3.23, 3.23/3.485, 3.315/3.315, 3.4/3.485, 3.57/3.485,
+    3.655/2.465, 3.655/3.23, 3.74/2.38, 3.825/2.295, 3.825/2.805}
+    \fill[hdezdos] (\px,\py) rectangle ++(0.085,0.085);
+  \foreach \px/\py in {0.68/3.995, 0.765/4.25, 0.765/4.335, 0.85/1.955, 0.85/2.04, 0.85/2.805, 0.85/2.89, 0.85/3.825, 0.85/4.335, 0.935/1.955,
+    0.935/2.04, 0.935/2.125, 0.935/2.975, 0.935/3.145, 0.935/3.825, 1.02/1.785, 1.02/1.87, 1.02/2.125, 1.02/2.21, 1.02/2.38,
+    1.02/2.805, 1.02/3.06, 1.02/3.145, 1.02/3.23, 1.02/3.825, 1.02/4.76, 1.105/1.7, 1.105/1.955, 1.105/2.125, 1.105/2.21,
+    1.105/2.295, 1.105/2.465, 1.105/2.72, 1.105/2.89, 1.105/2.975, 1.105/3.23, 1.105/3.57, 1.105/3.825, 1.105/3.91, 1.19/2.295,
+    1.19/2.635, 1.19/2.89, 1.19/2.975, 1.19/3.57, 1.275/2.04, 1.275/2.295, 1.275/2.465, 1.275/2.72, 1.275/3.825, 1.36/2.72,
+    1.36/2.805, 1.36/2.89, 1.36/2.975, 1.36/3.06, 1.36/3.145, 1.36/4.08, 1.36/4.165, 1.36/4.25, 1.36/5.185, 1.445/2.04,
+    1.445/2.89, 1.445/3.145, 1.445/3.23, 1.445/3.315, 1.445/3.4, 1.445/3.485, 1.445/3.995, 1.445/4.25, 1.445/4.335, 1.445/4.42,
+    1.53/2.805, 1.53/2.89, 1.53/3.57, 1.53/3.995, 1.53/4.335, 1.53/4.42, 1.53/4.59, 1.615/2.635, 1.615/4.42, 1.615/4.505,
+    1.615/4.59, 1.615/4.675, 1.7/2.465, 1.7/2.55, 1.7/2.635, 1.7/2.72, 1.7/2.805, 1.7/2.975, 1.7/3.23, 1.7/3.315,
+    1.7/3.995, 1.7/4.25, 1.7/4.505, 1.7/4.93, 1.7/5.185, 1.785/2.465, 1.785/2.55, 1.785/2.635, 1.785/2.72, 1.785/2.805,
+    1.785/3.315, 1.785/3.4, 1.785/3.995, 1.785/4.08, 1.785/4.25, 1.785/4.335, 1.785/4.42, 1.87/2.72, 1.87/2.805, 1.87/3.145,
+    1.87/3.23, 1.87/4.08, 1.87/4.25, 1.87/4.335, 1.955/2.38, 1.955/2.72, 1.955/3.145, 1.955/3.315, 2.04/2.125, 2.04/2.21,
+    2.04/2.38, 2.04/2.55, 2.04/3.4, 2.04/3.485, 2.125/2.21, 2.125/2.295, 2.125/3.4, 2.125/4.335, 2.21/2.125, 2.21/2.21,
+    2.21/2.295, 2.21/3.23, 2.21/3.4, 2.21/3.485, 2.295/2.89, 2.295/5.525, 2.38/3.74, 2.38/3.825, 2.465/2.55, 2.465/2.72,
+    2.465/2.89, 2.465/5.44, 2.55/2.975, 2.55/3.825, 2.635/3.06, 2.635/3.74, 2.89/3.145, 3.23/2.975, 3.315/2.04, 3.57/2.21,
+    3.57/2.72, 3.655/2.635, 3.91/3.485, 3.995/2.04, 4.08/1.955}
+    \fill[hdezuno] (\px,\py) rectangle ++(0.085,0.085);
+  \foreach \px/\py in {0.68/4.25, 0.765/2.72, 0.765/4.42, 0.85/1.87, 0.85/2.125, 0.85/4.165, 0.85/4.42, 0.935/4.25, 1.02/2.635, 1.02/2.89,
+    1.02/2.975, 1.02/4.25, 1.105/2.04, 1.105/3.06, 1.105/3.145, 1.19/1.615, 1.19/1.785, 1.19/1.87, 1.19/1.955, 1.19/2.38,
+    1.19/2.465, 1.19/3.06, 1.19/3.145, 1.19/4.25, 1.275/1.955, 1.275/2.38, 1.275/2.55, 1.275/2.635, 1.275/2.89, 1.275/3.06,
+    1.275/3.91, 1.275/4.08, 1.275/4.25, 1.275/4.675, 1.275/4.76, 1.275/4.845, 1.275/5.015, 1.275/5.1, 1.36/1.36, 1.36/1.955,
+    1.36/2.125, 1.36/3.91, 1.36/3.995, 1.36/4.335, 1.36/4.42, 1.36/4.845, 1.36/4.93, 1.445/4.59, 1.445/4.76, 1.445/4.845,
+    1.53/1.36, 1.53/2.975, 1.53/3.06, 1.53/3.655, 1.53/4.165, 1.53/4.25, 1.53/4.505, 1.53/4.675, 1.53/4.76, 1.53/4.845,
+    1.615/2.55, 1.615/3.06, 1.615/3.145, 1.615/4.335, 1.615/4.76, 1.7/2.125, 1.7/3.06, 1.7/3.145, 1.7/3.74, 1.7/3.91,
+    1.7/4.335, 1.7/4.42, 1.7/4.59, 1.7/4.675, 1.785/4.505, 1.785/4.93, 1.87/2.465, 1.955/2.21, 1.955/3.4, 1.955/4.93,
+    1.955/5.1, 2.04/3.315, 2.125/2.38, 2.295/2.38, 2.38/2.465, 2.38/2.55, 2.38/3.655, 2.465/2.805, 2.55/5.44, 2.55/5.61,
+    2.805/2.89, 3.06/0, 3.06/1.955, 3.23/2.635, 3.4/2.975, 3.74/2.72, 3.825/3.315}
+    \fill[empate] (\px,\py) rectangle ++(0.085,0.085);
+  \foreach \px/\py in {0/1.87, 0/1.955, 0/2.04, 0.085/2.04, 0.51/4.335, 0.595/1.87, 0.595/4.165, 0.68/2.295, 0.765/2.295, 0.765/2.55,
+    0.765/2.635, 0.765/3.91, 0.765/3.995, 0.765/4.08, 0.765/4.165, 0.85/1.785, 0.85/2.72, 0.85/3.315, 0.85/3.91, 0.85/4.505,
+    0.935/1.785, 0.935/2.21, 0.935/2.635, 0.935/2.72, 0.935/2.805, 0.935/2.89, 0.935/4.165, 0.935/4.335, 0.935/4.42, 0.935/4.505,
+    1.02/1.7, 1.02/3.91, 1.02/4.165, 1.02/4.335, 1.02/4.42, 1.02/4.505, 1.105/4.165, 1.105/4.25, 1.105/4.335, 1.105/4.505,
+    1.105/4.59, 1.105/4.76, 1.105/4.93, 1.19/1.7, 1.19/2.04, 1.19/3.91, 1.19/3.995, 1.19/4.165, 1.19/4.335, 1.19/4.42,
+    1.19/4.505, 1.19/4.59, 1.19/4.675, 1.19/4.76, 1.19/5.015, 1.275/2.125, 1.275/3.995, 1.275/4.165, 1.275/4.335, 1.275/4.505,
+    1.275/4.59, 1.275/4.93, 1.36/1.87, 1.36/2.04, 1.36/4.505, 1.36/4.59, 1.36/4.76, 1.36/5.015, 1.445/2.125, 1.445/3.74,
+    1.445/3.825, 1.445/3.91, 1.445/4.165, 1.445/4.505, 1.445/4.675, 1.53/2.72, 1.53/4.93, 1.53/5.1, 1.53/5.185, 1.615/1.02,
+    1.615/2.805, 1.615/2.89, 1.615/2.975, 1.615/3.825, 1.615/3.995, 1.615/4.845, 1.615/4.93, 1.615/5.015, 1.615/5.185, 1.7/3.825,
+    1.7/4.76, 1.785/4.59, 1.785/4.845, 1.785/5.185, 1.87/3.315, 1.87/4.59, 1.87/4.93, 1.87/5.27, 1.955/0.85, 1.955/4.845,
+    1.955/5.015, 2.04/4.335, 2.04/4.505, 2.04/5.015, 2.04/5.355, 2.125/2.04, 2.125/5.1, 2.125/5.355, 2.21/5.185, 2.21/5.27,
+    2.21/5.355, 2.21/5.44, 2.295/3.74, 2.295/5.27, 2.295/5.44, 2.38/1.87, 2.38/5.44, 2.465/2.635, 2.465/3.655, 2.465/3.74,
+    2.55/2.72, 2.55/3.655, 2.72/2.805, 2.72/2.89, 2.805/0.085, 2.89/2.38, 2.975/3.145, 3.06/1.785, 3.06/2.89, 3.145/0.425,
+    3.145/1.19, 3.23/2.89, 3.315/1.615, 3.74/3.06, 3.91/2.635}
+    \fill[petrouno] (\px,\py) rectangle ++(0.085,0.085);
+  \foreach \px/\py in {0.085/1.87, 0.085/1.955, 0.085/2.125, 0.085/2.21, 0.17/1.87, 0.17/1.955, 0.17/2.04, 0.17/2.125, 0.17/2.21, 0.17/2.295,
+    0.255/1.7, 0.255/1.785, 0.255/1.87, 0.255/1.955, 0.255/2.04, 0.255/2.125, 0.255/2.21, 0.255/2.295, 0.255/2.38, 0.34/1.7,
+    0.34/1.785, 0.34/1.87, 0.34/1.955, 0.34/2.04, 0.34/2.125, 0.34/2.21, 0.34/2.295, 0.34/3.825, 0.425/1.7, 0.425/1.785,
+    0.425/1.87, 0.425/1.955, 0.425/2.04, 0.425/2.125, 0.425/2.21, 0.425/2.295, 0.425/2.38, 0.425/2.465, 0.425/3.655, 0.425/3.74,
+    0.425/3.825, 0.425/3.91, 0.51/1.7, 0.51/1.785, 0.51/1.87, 0.51/1.955, 0.51/2.04, 0.51/2.125, 0.51/2.21, 0.51/2.295,
+    0.51/2.38, 0.51/2.465, 0.51/2.55, 0.51/2.635, 0.51/2.72, 0.51/2.805, 0.51/2.89, 0.51/2.975, 0.51/3.06, 0.51/3.145,
+    0.51/3.23, 0.51/3.315, 0.51/3.4, 0.51/3.485, 0.51/3.57, 0.51/3.655, 0.51/3.91, 0.51/3.995, 0.51/4.25, 0.595/1.53,
+    0.595/1.615, 0.595/1.785, 0.595/1.955, 0.595/2.04, 0.595/2.125, 0.595/2.21, 0.595/2.295, 0.595/2.38, 0.595/2.465, 0.595/2.55,
+    0.595/2.635, 0.595/2.72, 0.595/2.805, 0.595/2.89, 0.595/2.975, 0.595/3.06, 0.595/3.145, 0.595/3.23, 0.595/3.315, 0.595/3.4,
+    0.595/3.57, 0.595/3.655, 0.595/3.74, 0.595/3.825, 0.595/3.91, 0.595/3.995, 0.595/4.08, 0.595/4.25, 0.68/1.53, 0.68/1.615,
+    0.68/1.7, 0.68/1.785, 0.68/1.87, 0.68/1.955, 0.68/2.04, 0.68/2.125, 0.68/2.21, 0.68/2.38, 0.68/2.465, 0.68/2.635,
+    0.68/2.72, 0.68/2.89, 0.68/2.975, 0.68/3.06, 0.68/3.145, 0.68/3.23, 0.68/3.315, 0.68/3.4, 0.68/3.485, 0.68/3.57,
+    0.68/3.655, 0.68/3.74, 0.68/3.825, 0.68/3.91, 0.68/4.165, 0.765/1.53, 0.765/1.615, 0.765/1.7, 0.765/1.785, 0.765/1.87,
+    0.765/1.955, 0.765/2.04, 0.765/2.125, 0.765/2.21, 0.765/2.38, 0.765/2.465, 0.765/2.805, 0.765/2.89, 0.765/2.975, 0.765/3.06,
+    0.765/3.145, 0.765/3.23, 0.765/3.315, 0.765/3.4, 0.765/3.485, 0.765/3.655, 0.765/3.825, 0.85/1.53, 0.85/1.615, 0.85/1.7,
+    0.85/2.21, 0.85/2.295, 0.85/2.38, 0.85/2.465, 0.85/2.55, 0.85/2.635, 0.85/3.06, 0.85/3.145, 0.85/3.23, 0.85/3.4,
+    0.85/3.485, 0.85/3.57, 0.85/3.655, 0.85/4.08, 0.935/1.53, 0.935/1.7, 0.935/2.295, 0.935/2.38, 0.935/2.465, 0.935/2.55,
+    0.935/3.23, 0.935/3.315, 0.935/3.91, 0.935/4.08, 0.935/4.59, 1.02/1.445, 1.02/2.295, 1.02/2.72, 1.02/3.995, 1.02/4.08,
+    1.02/4.59, 1.105/3.995, 1.105/4.08, 1.105/4.42, 1.105/4.675, 1.105/4.845, 1.105/5.015, 1.19/4.08, 1.19/4.845, 1.19/4.93,
+    1.19/5.1, 1.275/1.445, 1.275/1.53, 1.275/1.7, 1.275/1.785, 1.275/1.87, 1.275/4.42, 1.36/2.21, 1.36/2.295, 1.36/4.675,
+    1.36/5.1, 1.445/1.275, 1.445/1.445, 1.445/1.785, 1.445/1.955, 1.445/2.21, 1.445/4.93, 1.445/5.015, 1.445/5.1, 1.53/1.615,
+    1.53/1.87, 1.53/2.125, 1.53/2.465, 1.53/5.015, 1.615/1.53, 1.615/2.04, 1.615/2.125, 1.615/2.38, 1.615/2.465, 1.615/4.25,
+    1.615/5.1, 1.615/5.27, 1.7/2.38, 1.7/4.845, 1.7/5.015, 1.785/2.38, 1.785/4.675, 1.785/4.76, 1.785/5.015, 1.87/2.21,
+    1.87/2.38, 1.87/4.42, 1.87/4.675, 1.87/4.76, 1.87/4.845, 1.87/5.015, 1.87/5.185, 1.955/4.25, 1.955/4.335, 1.955/4.505,
+    1.955/4.675, 1.955/4.76, 1.955/5.185, 1.955/5.27, 2.04/0.935, 2.04/1.19, 2.04/4.42, 2.04/5.1, 2.04/5.185, 2.04/5.27,
+    2.125/5.185, 2.125/5.27, 2.21/1.19, 2.21/2.04, 2.295/1.87, 2.295/1.955, 2.295/2.125, 2.295/3.655, 2.38/1.785, 2.38/2.21,
+    2.38/2.38, 2.38/2.635, 2.38/5.61, 2.465/0.68, 2.465/1.785, 2.465/3.825, 2.465/5.61, 2.55/1.785, 2.55/2.635, 2.55/3.74,
+    2.55/5.525, 2.635/1.02, 2.635/1.445, 2.635/1.7, 2.635/2.55, 2.635/5.525, 2.72/1.105, 2.72/1.955, 2.72/2.04, 2.72/2.72,
+    2.805/0.17, 2.805/1.785, 2.805/1.87, 2.805/2.72, 2.89/0.085, 2.89/1.36, 2.89/1.615, 2.89/2.635, 2.89/2.805, 2.89/2.89,
+    2.975/0, 2.975/0.085, 2.975/1.445, 2.975/1.615, 2.975/1.87, 2.975/2.125, 2.975/2.55, 2.975/2.805, 2.975/3.485, 3.06/0.085,
+    3.06/1.02, 3.06/1.7, 3.06/2.21, 3.06/2.55, 3.145/0.935, 3.145/1.615, 3.145/2.975, 3.23/1.02, 3.23/1.615, 3.315/2.635,
+    3.485/2.975, 3.57/3.06, 3.655/2.975, 3.825/3.23, 3.825/3.4}
+    \fill[petrodos] (\px,\py) rectangle ++(0.085,0.085);
+  \node[font=\tiny, anchor=west] at (0,-0.28) {\textbf{Voto por Petro} (\% de los votos por los dos candidatos)};
+  \fill[hdezdos] (0,-0.72) rectangle ++(0.22,0.18);
+  \node[font=\tiny, anchor=west] at (0.25,-0.63) {$<$30};
+  \fill[hdezuno] (0.84,-0.72) rectangle ++(0.22,0.18);
+  \node[font=\tiny, anchor=west] at (1.09,-0.63) {30--45};
+  \fill[empate] (1.68,-0.72) rectangle ++(0.22,0.18);
+  \node[font=\tiny, anchor=west] at (1.93,-0.63) {45--55};
+  \fill[petrouno] (2.52,-0.72) rectangle ++(0.22,0.18);
+  \node[font=\tiny, anchor=west] at (2.77,-0.63) {55--70};
+  \fill[petrodos] (3.36,-0.72) rectangle ++(0.22,0.18);
+  \node[font=\tiny, anchor=west] at (3.61,-0.63) {$>$70};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\tabnote{Voto por Petro entre los dos candidatos en celdas de 0,25 grados, sumando los votos de los puestos de cada celda. No se muestran los 7 puestos de San Andrés.}
+\end{frame}
+
+%=======================================================================
+\section{Datos}\subsection{}
+%=======================================================================
+
+\begin{frame}[label=datos]{Datos}
+\begin{itemize}
+  \item \textbf{Registraduría Nacional del Estado Civil:} resultados de la segunda vuelta por puesto de votación
+  \begin{itemize}
+    \item 12.001 puestos en 1.119 municipios de los 32 departamentos y Bogotá, con 37,4 millones de inscritos
+  \end{itemize}
+  \item \textbf{DANE, Censo Nacional de Población y Vivienda 2018:} las manzanas alrededor de cada puesto, agregadas al puesto, siguiendo a \citet{gelvez2026}
+  \item \textbf{Ubicación del puesto:} departamento, zona (cabecera o rural) y coordenadas
+  \item \textbf{Muestra de trabajo:} los 12.000 puestos con información censal completa
+  \item Todo lo que usamos para predecir se conoce antes de la elección
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{La variable de resultado y los predictores}
+\begin{itemize}
+  \item \textbf{Resultado:} $y_i = 1$ si Petro obtuvo más votos que Hernández en el puesto $i$
+  \begin{itemize}
+    \item Petro gana el 53 por ciento de los puestos de la muestra de entrenamiento
+  \end{itemize}
+  \item \textbf{Predictores:} 37 variables del censo de 2018, en seis bloques
+  \begin{itemize}
+    \item Educación (sin educación, técnica y superior)
+    \item Edad (seis variables) y proporción de mujeres
+    \item Etnia (indígena, afro, rom, raizal y palenquera)
+    \item Servicios de la vivienda (agua, alcantarillado, energía, gas e internet)
+    \item Estrato de las viviendas (0 a 6)
+    \item Tamaño y ruralidad (población, viviendas, manzanas, hogares, inscritos, distancia y zona rural)
+  \end{itemize}
+  \item \textbf{Además:} el departamento (33 categorías) y, en un modelo, las coordenadas del puesto
+\end{itemize}
+\end{frame}
+
+%=======================================================================
+\section{Método}\subsection{}
+%=======================================================================
+
+\begin{frame}{Diseño de la predicción}
+\begin{itemize}
+  \item \textbf{Partición fija:} 80 por ciento para entrenar (9.602 puestos) y 20 por ciento para la prueba (2.398), estratificada por departamento
+  \begin{itemize}
+    \item La prueba se usa una sola vez, al final, para comparar los modelos
+  \end{itemize}
+  \item \textbf{Hiperparámetros:} se eligen con validación cruzada de 10 pliegues dentro del entrenamiento
+  \item \textbf{Métricas en la prueba:}
+  \begin{itemize}
+    \item AUC: la probabilidad de que el modelo ordene bien un par de puestos, uno que ganó Petro y uno que perdió
+    \item Exactitud con umbral 0,5 y puntaje de Brier, el error cuadrático de la probabilidad predicha
+  \end{itemize}
+  \item \textbf{Referencia:} predecir que Petro gana en todos los puestos (la clase mayoritaria): AUC de 0,5 y exactitud de 52,9 por ciento
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}[label=modelos]{Los modelos}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.24\textwidth}p{0.46\textwidth}p{0.24\textwidth}@{}}
+\toprule
+Modelo & Qué hace & Ingredientes \\
+\midrule
+Logística & $\Pr(y_i = 1) = \Lambda(\alpha + x_i'\beta)$: lineal en los predictores & censo; censo + departamento \\
+Árbol de clasificación & parte los puestos con cortes sucesivos en los predictores & censo + departamento \\
+Bosque aleatorio & promedia 500 árboles, cada uno sobre una remuestra y con predictores sorteados en cada corte & censo + departamento \\
+\emph{Boosting} (\texttt{xgboost}) & suma árboles pequeños donde cada uno corrige los errores del anterior & censo + departamento \\
+Red neuronal & una capa oculta de $K$ unidades que transforma los predictores antes de la logística final & censo + departamento \\
+Vecinos en el mapa ($k$-NN) & promedia el resultado de los $k$ puestos más cercanos & sólo las coordenadas \\
+\bottomrule
+\end{tabular}
+\vspace{6pt}
+\begin{itemize}
+  \item \textbf{El campeón que se evalúa al final:} el promedio de las probabilidades del \emph{boosting} y de los vecinos, dos modelos que se equivocan en puestos distintos
+  \item $\Lambda(\cdot)$ es la función logística; $x_i$, el vector de predictores del puesto $i$
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{Las perillas: cómo se eligió cada una sin tocar la prueba}
+\takeaway{Todas las perillas se eligen con el mismo criterio --- la AUC de una validación cruzada de 10 pliegues --- dentro del entrenamiento}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.17\textwidth}p{0.3\textwidth}p{0.26\textwidth}p{0.17\textwidth}@{}}
+\toprule
+Modelo & La perilla & Los candidatos & Elegido \\
+\midrule
+Árbol & la complejidad de la poda & todos los subárboles del árbol grande & 33 hojas \\
+Bosque & $m$, los predictores sorteados en cada corte & el valor usual, $m = \sqrt{p}$; 500 árboles & validado fuera de la bolsa \\
+\emph{Boosting} & las rondas (tasa 0,05 y profundidad 6, fijas) & hasta 10.000, con parada temprana & 368 rondas \\
+Red neuronal & las unidades $K$ y la penalización (\emph{decay}) & $K \in \{1, 4, 16\}$ $\times$ \emph{decay} $\in \{0{,}01;\ 0{,}1\}$ & $K = 4$, \emph{decay} 0,1 \\
+Vecinos & los vecinos $k$ & $k = 1, \dots, 100$ & $k = 14$ \\
+\bottomrule
+\end{tabular}
+\vspace{6pt}
+\begin{itemize}
+  \item El bosque no necesita la validación cruzada: cada árbol deja por fuera un tercio de los puestos y ahí se mide, \guillemotleft fuera de la bolsa\guillemotright{} (OOB)
+  \item \blue{Ninguna perilla vio la prueba: los 2.398 puestos siguen bajo llave hasta los resultados}
+\end{itemize}
+\end{frame}
+
+%=======================================================================
+\section{Resultados}\subsection{}
+%=======================================================================
+
+\begin{frame}[label=carrera]{¿Qué tan predecible es quién gana el puesto?}
+\takeaway{Con el censo y el departamento, la logística ordena bien el 92 por ciento de los pares; los métodos flexibles, el 94, y el campeón, el 95}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Modelo & Predictores & AUC (validación) & AUC (prueba) & Brier (prueba) \\
+\midrule
+Referencia: clase mayoritaria & --- & --- & 0,500 & 0,249 \\
+Logística & censo & 0,845 & 0,851 & 0,157 \\
+Logística & censo + departamento & 0,920 & 0,916 & 0,115 \\
+Árbol de clasificación & censo + departamento & --- & 0,896 & 0,122 \\
+Bosque aleatorio & censo + departamento & 0,942 & 0,943 & 0,096 \\
+\emph{Boosting} & censo + departamento & 0,944 & 0,941 & 0,096 \\
+Red neuronal & censo + departamento & 0,935 & 0,931 & 0,104 \\
+Promedio: \emph{boosting} y vecinos & + coordenadas & 0,957 & 0,954 & 0,084 \\
+\bottomrule
+\end{tabular}
+\tabnote{Prueba: 2.398 puestos que no se usaron para estimar ni para elegir hiperparámetros. AUC (validación): con las predicciones fuera de pliegue de una validación cruzada de 10 pliegues en el entrenamiento; el árbol se podó con su propia validación y el bosque se valida fuera de la bolsa (OOB). Brier: error cuadrático medio de la probabilidad predicha (menor es mejor). Exactitud con umbral 0,5: 52,9 por ciento para la referencia, 77,6 y 83,8 por ciento para las logísticas, 85,9 por ciento para la red y 88,3 por ciento para el promedio. \hyperlink{matriz}{\beamerbutton{Matriz de la logística}}}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{El campeón ordena mejor en todos los umbrales}
+\takeaway{La curva ROC del campeón domina a la de la logística en todo el rango: AUC de 0,954 contra 0,916}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \draw[->] (0,0) -- (4.5,0);
+  \draw[->] (0,0) -- (0,4.5);
+  \draw (0,0) -- (0,-0.12) node[below, font=\tiny] {0};
+  \draw (2.1,0) -- (2.1,-0.12) node[below, font=\tiny] {0,5};
+  \draw (4.2,0) -- (4.2,-0.12) node[below, font=\tiny] {1};
+  \draw (0,2.1) -- (-0.12,2.1) node[left, font=\tiny] {0,5};
+  \draw (0,4.2) -- (-0.12,4.2) node[left, font=\tiny] {1};
+  \node[font=\tiny] at (2.1,-0.72) {tasa de falsos positivos (1 $-$ especificidad)};
+  \node[font=\tiny, rotate=90] at (-0.85,2.1) {tasa de verdaderos positivos (sensibilidad)};
+  \draw[gray, dashed] (0,0) -- (4.2,4.2);
+  \node[font=\tiny, gray, rotate=45] at (2.604,2.268) {azar: AUC 0,5};
+  \draw[black!55, thick] plot coordinates {(0,0) (0.01,0.08) (0.01,0.17) (0.01,0.26) (0.01,0.35) (0.01,0.44) (0.01,0.53) (0.01,0.61) (0.02,0.7) (0.02,0.78) (0.03,0.87) (0.03,0.96) (0.03,1.04) (0.04,1.12) (0.05,1.21) (0.05,1.3) (0.06,1.38) (0.06,1.46) (0.07,1.54) (0.07,1.63) (0.07,1.72) (0.08,1.81) (0.09,1.89) (0.09,1.97) (0.1,2.05) (0.1,2.14) (0.11,2.23) (0.12,2.31) (0.13,2.38) (0.14,2.46) (0.15,2.54) (0.16,2.62) (0.19,2.69) (0.21,2.76) (0.23,2.83) (0.25,2.9) (0.27,2.97) (0.3,3.03) (0.33,3.09) (0.36,3.16) (0.4,3.22) (0.45,3.26) (0.49,3.31) (0.53,3.37) (0.56,3.42) (0.62,3.46) (0.67,3.51) (0.71,3.56) (0.76,3.6) (0.82,3.64) (0.88,3.67) (0.94,3.71) (1.01,3.74) (1.08,3.77) (1.15,3.79) (1.23,3.82) (1.29,3.85) (1.36,3.88) (1.42,3.91) (1.51,3.93) (1.59,3.94) (1.66,3.96) (1.74,3.98) (1.81,4.01) (1.89,4.02) (1.98,4.04) (2.04,4.07) (2.13,4.08) (2.21,4.1) (2.3,4.11) (2.39,4.12) (2.48,4.13) (2.56,4.14) (2.65,4.15) (2.75,4.15) (2.84,4.16) (2.94,4.16) (3.03,4.17) (3.13,4.18) (3.22,4.18) (3.32,4.18) (3.42,4.18) (3.51,4.19) (3.61,4.19) (3.71,4.19) (3.81,4.19) (3.91,4.19) (4,4.2) (4.1,4.2) (4.2,4.2)};
+  \draw[deckblue, very thick] plot coordinates {(0,0) (0,0.09) (0,0.18) (0,0.26) (0.01,0.35) (0.01,0.44) (0.01,0.53) (0.01,0.62) (0.01,0.71) (0.01,0.79) (0.01,0.88) (0.01,0.97) (0.01,1.06) (0.01,1.15) (0.01,1.24) (0.01,1.32) (0.01,1.41) (0.02,1.5) (0.03,1.58) (0.03,1.67) (0.03,1.76) (0.03,1.85) (0.03,1.93) (0.04,2.02) (0.04,2.11) (0.04,2.2) (0.04,2.28) (0.06,2.36) (0.06,2.44) (0.07,2.52) (0.08,2.61) (0.1,2.68) (0.11,2.76) (0.12,2.84) (0.13,2.91) (0.14,2.99) (0.17,3.06) (0.19,3.14) (0.2,3.21) (0.23,3.28) (0.27,3.33) (0.29,3.41) (0.32,3.47) (0.35,3.53) (0.37,3.6) (0.41,3.65) (0.47,3.68) (0.52,3.73) (0.56,3.78) (0.62,3.82) (0.67,3.86) (0.74,3.89) (0.81,3.92) (0.88,3.95) (0.93,3.99) (1.01,4.01) (1.07,4.05) (1.15,4.06) (1.24,4.07) (1.32,4.09) (1.42,4.09) (1.51,4.1) (1.58,4.12) (1.67,4.13) (1.76,4.14) (1.85,4.15) (1.94,4.16) (2.03,4.17) (2.12,4.18) (2.22,4.18) (2.32,4.18) (2.41,4.19) (2.5,4.2) (2.6,4.2) (2.7,4.2) (2.8,4.2) (2.9,4.2) (3,4.2) (3.1,4.2) (3.2,4.2) (3.3,4.2) (3.4,4.2) (3.5,4.2) (3.6,4.2) (3.7,4.2) (3.8,4.2) (3.9,4.2) (4,4.2) (4.1,4.2) (4.2,4.2)};
+  \fill[black!55] (0.7,3.53) circle (2pt);
+  \fill[deckred] (0.52,3.73) circle (2pt);
+  \node[font=\tiny, anchor=west, deckred] at (0.75,3.28) {umbral 0,5};
+  \node[font=\tiny, anchor=west, deckblue] at (1.7,1.05) {campeón: AUC 0,954};
+  \node[font=\tiny, anchor=west, black!55] at (1.7,0.65) {logística: AUC 0,916};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Cómo leerla:} cada punto de una curva es un umbral; el eje horizontal es la tasa de falsos positivos (dar por de Petro un puesto que ganó Hernández) y el vertical, la sensibilidad (encontrar los que sí ganó Petro); la diagonal gris es decidir al azar
+  \item La curva azul (el campeón) va por encima de la negra (la logística) en todo el rango: no es una mejora de un solo umbral
+  \item Los dos puntos marcan el umbral 0,5 sobre cada curva; en el rojo (el campeón) la sensibilidad es 0,89 con una tasa de falsos positivos de 0,12
+  \item \blue{La curva evalúa el orden de las probabilidades; decidir exige además un umbral: la lámina siguiente}
+\end{itemize}
+\end{column}
+\end{columns}
+\tabnote{Prueba: 2.398 puestos. Campeón: el promedio de las probabilidades del \emph{boosting} (censo + departamento) y de los 14 vecinos más cercanos en el mapa.}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{Del orden a la decisión: la matriz de confusión del campeón}
+\takeaway{Con el umbral 0,5, el campeón acierta el 88,3 por ciento de los puestos; la clase mayoritaria, el 52,9}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+ & Predicho: gana Petro & Predicho: gana Hernández \\
+\midrule
+Ganó Petro & 1.126 & 142 \\
+Ganó Hernández & 139 & 991 \\
+\bottomrule
+\end{tabular}
+\vspace{8pt}
+\begin{itemize}
+  \item \textbf{Cómo leerla:} las filas son lo que pasó y las columnas, lo que el modelo predijo con el umbral 0,5; la diagonal son los aciertos: 2.117 de 2.398 puestos
+  \item Sensibilidad: 0,89 (encuentra 1.126 de los 1.268 puestos que ganó Petro); especificidad: 0,88; precisión: 0,89
+  \item Los dos errores quedan parejos: 142 falsos negativos contra 139 falsos positivos; el modelo no compra un lado del error sacrificando el otro
+  \item \blue{Con el umbral 0,5 los dos errores pesan igual; si costaran distinto --- una campaña que no quiere dar por seguro un puesto perdido ---, el umbral se movería}
+\end{itemize}
+\tabnote{Prueba: 2.398 puestos; umbral 0,5. Exactitud de la referencia de clase mayoritaria: 52,9 por ciento.}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{La prueba de fuego: ganarle a la regla \guillemotleft gana quien ganó en 2018\guillemotright}
+\takeaway{El campeón le gana a la regla dura donde la regla existe (89,3 contra 84,3) y sigue de pie donde no existe}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Regla o modelo & Dónde aplica & Exactitud \\
+\midrule
+Clase mayoritaria (Petro gana en todos) & los 2.398 de la prueba & 52,9\,\% \\
+\guillemotleft Gana quien ganó en 2018\guillemotright{} & los 2.014 que ya existían en 2018 & 84,3\,\% \\
+\textbf{El campeón} & los 2.398 de la prueba & \textbf{88,3\,\%} \\
+\quad en los mismos 2.014 con historia & & 89,3\,\% \\
+\quad en los 384 puestos nuevos, sin historia & & 82,8\,\% \\
+\bottomrule
+\end{tabular}
+\vspace{6pt}
+\begin{itemize}
+  \item \textbf{Cómo leerla:} la regla de 2018 es lo que una campaña haría sin modelo --- darle cada puesto a quien lo ganó la vez pasada ---, y sólo existe donde el puesto ya existía
+  \item El campeón también ordena mejor que el voto pasado en esos 2.014 puestos: AUC de 0,959 contra 0,95
+  \item Como la identificación partidista en \citet{kim2024}: el voto pasado predice mucho, pero no dice por qué y no existe en los puestos nuevos --- el censo sí
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{¿Qué información aporta más?}
+\takeaway{La información pone casi todo: el censo y el departamento llevan la AUC de 0,50 a 0,92; la flexibilidad y la ubicación suman 0,04}
+\centering
+\begin{tikzpicture}[scale=1]
+  \draw[->] (0,0) -- (7.45,0);
+  \draw[->] (0,0) -- (0,3.3);
+  \draw (0,0) -- (-0.12,0) node[left, font=\tiny] {0,50};
+  \draw (0,1.5) -- (-0.12,1.5) node[left, font=\tiny] {0,75};
+  \draw (0,3) -- (-0.12,3) node[left, font=\tiny] {1,00};
+  \node[font=\tiny, rotate=90] at (-0.9,1.5) {AUC en la prueba};
+  \fill[deckblue!70] (0.305,0) rectangle (1.145,0.04);
+  \fill[deckblue!70] (1.755,0) rectangle (2.595,2.11);
+  \fill[deckblue!70] (3.205,0) rectangle (4.045,2.5);
+  \fill[deckblue!70] (4.655,0) rectangle (5.495,2.65);
+  \fill[deckblue!70] (6.105,0) rectangle (6.945,2.72);
+  \node[font=\tiny, anchor=south] at (0.725,0.04) {0,500};
+  \node[font=\tiny, anchor=south] at (2.175,2.11) {0,851};
+  \node[font=\tiny, anchor=south] at (3.625,2.5) {0,916};
+  \node[font=\tiny, anchor=south] at (5.075,2.65) {0,941};
+  \node[font=\tiny, anchor=south] at (6.525,2.72) {0,954};
+  \node[font=\tiny, align=center, anchor=north] at (0.725,-0.08) {Referencia\\(clase\\mayoritaria)};
+  \node[font=\tiny, align=center, anchor=north] at (2.175,-0.08) {Censo\\(logística)};
+  \node[font=\tiny, align=center, anchor=north] at (3.625,-0.08) {+ Departamento\\(logística)};
+  \node[font=\tiny, align=center, anchor=north] at (5.075,-0.08) {+ Cruces\\(\emph{boosting})};
+  \node[font=\tiny, align=center, anchor=north] at (6.525,-0.08) {+ Ubicación\\(promedio\\con vecinos)};
+  \node[font=\tiny, deckred, anchor=south] at (2.175,2.37) {$+0{,}351$};
+  \node[font=\tiny, deckred, anchor=south] at (3.625,2.76) {$+0{,}065$};
+  \node[font=\tiny, deckred, anchor=south] at (5.075,2.91) {$+0{,}025$};
+  \node[font=\tiny, deckred, anchor=south] at (6.525,2.98) {$+0{,}013$};
+\end{tikzpicture}
+\tabnote{AUC en la prueba al agregar, en orden, información y flexibilidad. En rojo, lo que suma cada paso. Cruces: el \emph{boosting} con los mismos predictores de la logística, que encuentra solo las interacciones. Ubicación: el promedio de las probabilidades del \emph{boosting} y de los 14 vecinos más cercanos en el mapa.}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{¿Qué atributos predicen quién gana?}
+\takeaway{El departamento pesa casi tres veces más que cualquier otra variable; le siguen la población afro y el estrato 2}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[scale=1]
+  \fill[deckblue!70] (0,2.75) rectangle (4.59,3.01);
+  \fill[deckblue!70] (0,2.39) rectangle (1.59,2.65);
+  \fill[deckblue!70] (0,2.03) rectangle (1.23,2.29);
+  \fill[deckblue!70] (0,1.67) rectangle (1.06,1.93);
+  \fill[deckblue!70] (0,1.31) rectangle (1.05,1.57);
+  \fill[deckblue!70] (0,0.95) rectangle (0.96,1.21);
+  \fill[deckblue!70] (0,0.59) rectangle (0.74,0.85);
+  \fill[deckblue!70] (0,0.23) rectangle (0.5,0.49);
+  \node[font=\tiny, anchor=east] at (-0.08,2.88) {Departamento (33 dummies)};
+  \node[font=\tiny, anchor=east] at (-0.08,2.52) {Población afro};
+  \node[font=\tiny, anchor=east] at (-0.08,2.16) {Viviendas en estrato 2};
+  \node[font=\tiny, anchor=east] at (-0.08,1.8) {Educación técnica};
+  \node[font=\tiny, anchor=east] at (-0.08,1.44) {Población indígena};
+  \node[font=\tiny, anchor=east] at (-0.08,1.08) {Viviendas con gas};
+  \node[font=\tiny, anchor=east] at (-0.08,0.72) {Edad 20 a 29};
+  \node[font=\tiny, anchor=east] at (-0.08,0.36) {Edad 45 a 59};
+  \node[font=\tiny, anchor=west] at (4.64,2.88) {1,285};
+  \node[font=\tiny, anchor=west] at (1.64,2.52) {0,444};
+  \node[font=\tiny, anchor=west] at (1.28,2.16) {0,345};
+  \node[font=\tiny, anchor=west] at (1.11,1.8) {0,297};
+  \node[font=\tiny, anchor=west] at (1.1,1.44) {0,295};
+  \node[font=\tiny, anchor=west] at (1.01,1.08) {0,270};
+  \node[font=\tiny, anchor=west] at (0.79,0.72) {0,206};
+  \node[font=\tiny, anchor=west] at (0.55,0.36) {0,139};
+  \draw (0,0.1) -- (0,3.13);
+  \node[font=\tiny] at (2.5,-0.15) {promedio de $|$SHAP$|$ (log-odds)};
+\end{tikzpicture}
+}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{itemize}
+  \item \textbf{Cómo leerla:} cada barra es el promedio, en los puestos de prueba, del valor absoluto de la contribución SHAP de la variable a la predicción del \emph{boosting}
+  \item El departamento pesa casi tres veces lo que la población afro, la segunda
+  \item Siguen el estrato 2, la educación técnica y la población indígena
+  \item \blue{La importancia dice qué usa el modelo para predecir, no qué hace votar a la gente}
+\end{itemize}
+\end{column}
+\end{columns}
+\tabnote{Valores SHAP del \emph{boosting} con el censo y el departamento (AUC de prueba 0,941), en log-odds. Para el departamento se suman las contribuciones de sus 33 categorías.}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}{¿Dónde se equivoca la predicción?}
+\takeaway{En los puestos reñidos: el campeón acierta el 57 por ciento cuando Petro obtuvo entre 45 y 55 por ciento, y el 97 por ciento lejos del empate}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.95]
+  \draw[->] (0,0) -- (4.9,0);
+  \draw[->] (0,0) -- (0,2.7);
+  \draw (0.46,0) -- (0.46,-0.12) node[below, font=\tiny] {0--5};
+  \draw (1.38,0) -- (1.38,-0.12) node[below, font=\tiny] {5--10};
+  \draw (2.3,0) -- (2.3,-0.12) node[below, font=\tiny] {10--20};
+  \draw (3.22,0) -- (3.22,-0.12) node[below, font=\tiny] {20--30};
+  \draw (4.14,0) -- (4.14,-0.12) node[below, font=\tiny] {30 o más};
+  \draw (0,0) -- (-0.12,0) node[left, font=\tiny] {0};
+  \draw (0,1.2) -- (-0.12,1.2) node[left, font=\tiny] {50\%};
+  \draw (0,2.4) -- (-0.12,2.4) node[left, font=\tiny] {100\%};
+  \node[font=\tiny] at (2.3,-0.72) {distancia del voto de Petro al 50\,\% (puntos)};
+  \node[font=\tiny, rotate=90] at (-0.95,1.2) {exactitud};
+  \fill[deckblue!70] (0.16,0) rectangle (0.76,1.38);
+  \fill[deckblue!70] (1.08,0) rectangle (1.68,1.83);
+  \fill[deckblue!70] (2,0) rectangle (2.6,2.13);
+  \fill[deckblue!70] (2.92,0) rectangle (3.52,2.3);
+  \fill[deckblue!70] (3.84,0) rectangle (4.44,2.34);
+  \node[font=\tiny, anchor=south] at (0.46,1.38) {57\%};
+  \node[font=\tiny, anchor=south] at (1.38,1.83) {76\%};
+  \node[font=\tiny, anchor=south] at (2.3,2.13) {89\%};
+  \node[font=\tiny, anchor=south] at (3.22,2.3) {96\%};
+  \node[font=\tiny, anchor=south] at (4.14,2.34) {97\%};
+  \node[font=\tiny, white] at (0.46,0.18) {275};
+  \node[font=\tiny, white] at (1.38,0.18) {263};
+  \node[font=\tiny, white] at (2.3,0.18) {508};
+  \node[font=\tiny, white] at (3.22,0.18) {556};
+  \node[font=\tiny, white] at (4.14,0.18) {796};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{itemize}
+  \item \textbf{Cómo leerla:} cada barra es la exactitud del campeón (umbral 0,5) en un tramo de distancia entre el voto de Petro y el 50 por ciento; el número blanco es la cantidad de puestos de prueba del tramo
+  \item Acierta el 89,0 por ciento en las cabeceras y el 87,8 por ciento en lo rural
+  \item \blue{Justo donde la predicción sería más útil, en los puestos que se definieron por poco, es donde menos acierta}
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+%=======================================================================
+\section{Conclusiones}\subsection{}
+%=======================================================================
+
+\begin{frame}{Conclusiones}
+\begin{itemize}
+  \item Por puesto de votación, el territorio predice bien quién gana: AUC de 0,916 con una logística y de 0,954 con el campeón, que acierta el 88,3 por ciento de los puestos y le gana a la regla \guillemotleft gana quien ganó en 2018\guillemotright{} (89,3 contra 84,3 donde la regla existe)
+  \item Contraste con \citet{kim2024}: la demografía individual acierta cerca del 64 por ciento del voto en Estados Unidos; aquí, el censo del entorno acierta el 77,6 por ciento de los puestos, y el 83,8 con el departamento
+  \begin{itemize}
+    \item No se contradicen: agregar en el puesto promedia lo propio de cada votante, y en Colombia la división es geográfica
+  \end{itemize}
+  \item La información aporta casi todo; la flexibilidad del modelo y la ubicación, el resto
+  \item \blue{Lo que no dice: no predice votantes individuales, no identifica causas y falla en los puestos reñidos}
+\end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------------------
+\begin{frame}
+\centering
+{\Huge ¡Gracias!}\\[18pt]
+{\small Nombre Apellido y Nombre Apellido}
+\end{frame}
+
+%=======================================================================
+%  Referencias y apéndice
+%=======================================================================
+\appendix
+
+\section*{Referencias}\subsection{}
+\begin{frame}{Referencias}
+\scriptsize
+\begin{thebibliography}{9}
+\bibitem[Gelvez et~al.(2026)]{gelvez2026} Gelvez, J.~D., Cardiles, A., Martínez-González, E.~F. y Muñoz, M. (2026). How Predictable Is an Election? A Machine-Learning Approach to Electoral Behavior in Colombia. Documento de trabajo.
+\bibitem[Kim y Zilinsky(2024)]{kim2024} Kim, S.~S. y Zilinsky, J. (2024). Division Does Not Imply Predictability: Demographics Continue to Reveal Little About Voting and Partisanship. \emph{Political Behavior}, 46, 67--87.
+\bibitem[Lazarsfeld et~al.(1944)]{lazarsfeld1944} Lazarsfeld, P.~F., Berelson, B. y Gaudet, H. (1944). \emph{The People's Choice}. Columbia University Press.
+\bibitem[Mason(2018)]{mason2018} Mason, L. (2018). \emph{Uncivil Agreement: How Politics Became Our Identity}. University of Chicago Press.
+\bibitem[Mullainathan y Spiess(2017)]{mullainathan2017} Mullainathan, S. y Spiess, J. (2017). Machine Learning: An Applied Econometric Approach. \emph{Journal of Economic Perspectives}, 31(2), 87--106.
+\end{thebibliography}
+\end{frame}
+
+\section*{Apéndice}\subsection{}
+
+%-----------------------------------------------------------------------
+\begin{frame}[label=matriz]{Matriz de confusión de la logística con censo y departamento}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+ & Predicho: gana Petro & Predicho: gana Hernández \\
+\midrule
+Ganó Petro & 1.067 & 201 \\
+Ganó Hernández & 188 & 942 \\
+\bottomrule
+\end{tabular}
+\vspace{8pt}
+\begin{itemize}
+  \item Exactitud: 83,8 por ciento; sensibilidad: 0,84; especificidad: 0,83; precisión: 0,85
+  \item El campeón mejora las cuatro: 88,3 por ciento, 0,89, 0,88 y 0,89 (la matriz está en el cuerpo)
+\end{itemize}
+\tabnote{Prueba: 2.398 puestos; umbral 0,5.}
+\back{carrera}
+\end{frame}
+
+\end{document}

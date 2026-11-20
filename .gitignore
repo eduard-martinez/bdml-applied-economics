@@ -25,6 +25,7 @@
 # repositorio de Inferencia Causal). El syllabus es la excepción.
 *.tex
 !syllabus/syllabus.tex
+!final-project/example/example.tex
 
 # Versiones anteriores de los decks: se conservan localmente (Dropbox), no en GitHub
 lectures/**/archive/
